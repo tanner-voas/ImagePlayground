@@ -1,4 +1,6 @@
-# ImagePlayground v0.1.0
+# ImagePlayground v0.2.0
+
+Mobile studio update with grouped filters, fixed controls, direct comparison dragging and custom kernels. Drive initialization now runs before sync. Kernel dimensions range from 1 to 15 per axis. Weights apply as displayed (cross-correlation), with clamped edges, unchanged alpha and the lower-right central anchor for even sizes. Large dense grids can slow full-resolution export.
 
 A local-first, non-destructive image editor for AppLauncher. Import an image, stack adjustable transformations, inspect intermediate outputs, and compare any two outputs using a vertical or horizontal divider.
 

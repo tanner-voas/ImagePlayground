@@ -1,1 +1,48 @@
-export const markup=`<div class="ip-header"><button id="home">Workspace</button><h1>ImagePlayground</h1><label class="ip-button">Import image<input id="import" type="file" accept="image/*" hidden></label><select id="projects" aria-label="Project"></select><button id="sync">Sync to Drive</button><button id="restore">Restore from Drive</button><span id="cloud-status" role="status"></span><span id="status" role="status"></span></div><main hidden id="editor"><section class="preview"><div class="toolbar"><label>Output <select id="output"></select></label><label>Compare <select id="compare"></select></label><select id="axis" aria-label="Comparison direction"><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option></select></div><div id="stage"><img id="primary" alt="Selected output"><img id="secondary" alt="Comparison output" hidden><div id="divider" hidden></div></div><input id="split" type="range" min="0" max="100" value="50" aria-label="Comparison divider"><button id="rename">Rename project</button><button id="delete-project">Delete project</button><button id="export">Export PNG</button><button id="result">Save result</button><div id="results"></div></section><aside><div class="toolbar"><select id="toy" aria-label="Transformation"></select><button id="add">Add layer</button><button id="undo">Undo structure</button><button id="redo">Redo structure</button></div><div id="layers"></div><div id="params"></div></aside></main>`;
+import { icon } from "./icons.js";
+export const groups = {
+  "Light & color": {
+    brightness: "Brightness",
+    contrast: "Contrast",
+    saturation: "Saturation",
+    "hue-shift": "Hue shift",
+  },
+  Geometry: { crop: "Crop", resize: "Resize", rotate: "Rotate", flip: "Flip" },
+  Effects: {
+    "gaussian-blur": "Blur",
+    sharpen: "Sharpen",
+    pixelate: "Pixelate",
+    vignette: "Vignette",
+  },
+  Advanced: { kernel: "Custom kernel" },
+};
+export const names = Object.assign({}, ...Object.values(groups));
+export const btn = (id, label, i, compact = false) =>
+  `<button id="${id}" title="${label}" aria-label="${label}">${icon(i)}${compact ? "" : label}</button>`;
+export const markup = `
+<header>${btn("home", "Workspace", "house", true)}<button id="files">${icon("folder")}<span id="title">ImagePlayground</span>${icon("chevron-down")}</button>${btn("drive", "Drive", "cloud", true)}${btn("share", "Export", "arrow-up-from-line")}</header>
+<input hidden type=file accept="image/*" id=import>
+<section id=empty><div class=emblem>${icon("images")}</div><h1>ImagePlayground</h1><p>Choose a photo to start editing.</p>${btn("open", "Import image", "plus")}${btn("browse", "Open projects", "folder")}</section>
+<main id=editor hidden>
+<section class=canvas>
+<div class=bar><select aria-label="Preview output" id=output></select>${btn("undo", "Undo layer change", "undo-2", true)}${btn("redo", "Redo layer change", "redo-2", true)}</div>
+<div id=stage><img id=primary alt="Preview"><img id=secondary hidden alt="Comparison"><div id=divider hidden>${icon("chevrons-left-right")}</div></div>
+<div class=foot><span id=status role=status></span>${btn("expand", "Full screen", "maximize", true)}</div>
+</section>
+<aside><nav>${btn("filters", "Filters", "sliders-horizontal")}${btn("stack", "Layers", "layers")}${btn("adjust", "Adjust", "settings-2")}${btn("versus", "Compare", "columns-2")}</nav>
+<section id=filtersPane>${Object.entries(groups)
+  .map(
+    ([g, list]) =>
+      `<h3>${g}</h3><div class=tools>${Object.entries(list)
+        .map(([k, v]) => btn(k, v, k))
+        .join("")}</div>`,
+  )
+  .join("")}</section>
+<section id=stackPane hidden><div id=layers></div></section>
+<section id=adjustPane hidden><div id=params></div></section>
+<section id=versusPane hidden><h3>Compare with preview</h3><select id=compare aria-label="Compare with"></select><select id=axis aria-label="Divider direction"><option value=vertical>Vertical divider</option><option value=horizontal>Horizontal divider</option></select><input id=split aria-label="Divider position" type=range value=50></section>
+</aside></main>
+<dialog id=sheet><div class=bar><strong id=heading></strong>${btn("close", "Close", "x", true)}</div>
+<section id=libraryPane><select id=projects aria-label="Projects"></select>${btn("new", "Import image", "image-plus")}<div class=pair>${btn("rename", "Rename", "pencil")}${btn("delete-project", "Delete", "trash-2")}</div></section>
+<section id=drivePane><p id=cloud-status role=status>Local editing only</p><div class=pair>${btn("sync", "Sync now", "refresh-cw")}${btn("restore", "Restore", "cloud-download")}</div></section>
+<section id=exportPane><div class=pair>${btn("export", "Export PNG", "download")}${btn("result", "Save result", "bookmark")}</div><div id=results></div></section>
+<section id=matrixPane></section><p id=message role=alert></p></dialog><div id=notice hidden role=alert></div>`;
