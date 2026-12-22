@@ -1,19 +1,11 @@
-# ImagePlayground
+# ImagePlayground v0.1.0
 
-An application in the AppLauncher PWA workspace for non-destructive image editing and experimentation through sequential transformation layers.
+A local-first, non-destructive image editor for AppLauncher. Import an image, stack adjustable transformations, inspect intermediate outputs, and compare any two outputs using a vertical or horizontal divider.
 
-## Status
+Global undo/redo covers layer structure (add, delete, enable, reorder); each layer has independent parameter undo/redo. Editing an earlier layer rerenders all subsequent layers without losing them. Original bytes and saved PNG results are retained separately from project metadata.
 
-Version 0.0.0 is a documentation-only repository seed. No executable application, shared dependency changes, deployment or launcher registration is included.
+The hosted app uses the current Workspace profile, local IndexedDB, and Google Drive binary backup through PWA-GoogleDrive. Changes are saved locally and scheduled for sync once Drive is connected. Conflicts preserve local data; explicit Restore replaces local projects only after confirmation. Rename or delete projects and remove saved results with confirmation. Export PNG works locally, without Drive. Source images and saved results are limited to 20 MiB each for synchronization. Rendering has a 40 million pixel limit. The standalone development page is local-only.
 
-## Intended scope
+Initial toys: crop, resize, rotation, flip, brightness, contrast, saturation, hue, blur, sharpen, pixelate, vignette. Memes and GIFs are future work.
 
-- Import and preserve original images.
-- Apply adjustable, reversible transformations in an ordered layer stack.
-- Recompute downstream layers when an earlier layer changes, without discarding later layer definitions.
-- Inspect individual layer outputs and compare any two outputs with a horizontal or vertical divider.
-- Maintain global and layer-specific undo/redo histories.
-- Persist editable projects and saved results in Google Drive, with local export.
-- Start with basic image processing toys and extend later to creative effects, memes and GIFs.
-
-Detailed implementation contracts and shared infrastructure changes will be introduced through subsequent reviewed GitManager updates. See `docs/ROADMAP.md`.
+Development: `npm test`, `python3 package.py`. Serve the repository over HTTP for the local-only editor or use AppLauncher for profile and cloud functionality.

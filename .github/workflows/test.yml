@@ -1,0 +1,29 @@
+name: Test ImagePlayground
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: python3 package.py
+      - name: Notify AppLauncher if a dispatch token is configured
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ secrets.APP_LAUNCHER_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "AppLauncher scheduled reconciliation will discover this update"; exit 0; fi
+          curl --fail-with-body --silent --show-error --retry 3 -X POST \
+            -H "Authorization: Bearer $TOKEN" -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            -d '{"event_type":"imageplayground-updated"}' \
+            https://api.github.com/repos/tanner-voas/AppLauncher/dispatches
