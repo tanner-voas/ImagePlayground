@@ -117,7 +117,7 @@ if (hosted) {
 import { createProject, add, structural, parameters, step } from "./project.js";
 import { toys, defaults, validate } from "./toys.js";
 import * as db from "./storage.js";
-import { renderImage, cancelRendering } from "./renderer.js";
+import { renderImage as rawRender, cancelRendering } from "./renderer.js";
 const $ = (id) => document.getElementById(id),
   uid = () => crypto.randomUUID();
 let p,
@@ -188,11 +188,12 @@ async function load(id) {
   $("editor").hidden = false;
   refresh();
 }
-async function change(fn) {
+async function change(fn, assets = []) {
   const prior = structuredClone(p);
   try {
     fn();
-    await db.save(p);
+    if (assets.length) (p.inputs ??= []).push(...assets.map(([key]) => key));
+    await db.save(p, assets);
   } catch (e) {
     p = prior;
     refresh();
@@ -290,6 +291,10 @@ function refresh() {
       $(k).disabled = !l.history[d].length;
       $(k).onclick = () => run(() => change(() => step(p, selected, d)));
     }
+    if (modes[l.toy])
+      panel.append(
+        button("Edit rules & AI profile", () => openLab(l.toy, selected)),
+      );
     if (l.toy === "guided")
       panel.append(
         button("Edit perspective guides", () => openGuides(selected)),
@@ -579,7 +584,7 @@ for (const k of ["filters", "stack", "adjust", "versus"])
     }
   };
 function sheet(id, title) {
-  for (const k of ["library", "drive", "export", "matrix", "guide"])
+  for (const k of ["library", "drive", "export", "matrix", "guide", "lab"])
     $(k + "Pane").hidden = k !== id;
   $("heading").textContent = title;
   $("message").textContent = "";
@@ -613,21 +618,23 @@ function drag(e) {
       : (e.clientY - r.top) / r.height);
   clip();
 }
-function insert(k, params) {
+function insert(k, params, assets = []) {
   $("output").value = "final";
   return change(() => {
     selected = uid();
     add(p, selected, k, params);
-  }).then(() => tab("adjust"));
+  }, assets).then(() => tab("adjust"));
 }
 for (const k of Object.keys(names))
   $(k).onclick = () =>
     run(() =>
-      k === "guided"
-        ? openGuides()
-        : k === "kernel"
-          ? matrix(defaults(k))
-          : insert(k, defaults(k)),
+      modes[k]
+        ? openLab(k)
+        : k === "guided"
+          ? openGuides()
+          : k === "kernel"
+            ? matrix(defaults(k))
+            : insert(k, defaults(k)),
     );
 import { guides } from "./guides.js";
 import { controls } from "./toys.js";
@@ -744,3 +751,44 @@ run(async () => {
       .start()
       .catch((e) => ($("cloud-status").textContent = e.message));
 });
+
+import { modes } from "./lab.js";
+import { studio } from "./studio.js";
+import { plan } from "./project.js";
+async function renderImage(data, project, target, max) {
+  const ids = new Set(
+    plan(project, target).flatMap((l) => l.params.inputs || []),
+  );
+  const media = Object.fromEntries(
+    await Promise.all([...ids].map(async (id) => [id, await db.asset(id)])),
+  );
+  return rawRender(data, { ...project, media }, target, max);
+}
+async function openLab(k, id) {
+  const index = id ? p.order.indexOf(id) : p.order.length;
+  const input = await renderImage(
+    blob,
+    p,
+    index ? p.order[index - 1] : "source",
+    1600,
+  );
+  const q = id ? p.layers[id].params : defaults(k);
+  const photos = await Promise.all(
+    (q.inputs || []).map(async (key) => [key, await db.asset(key)]),
+  );
+  sheet("lab", names[k]);
+  await studio(
+    $("labPane"),
+    k,
+    input,
+    q,
+    photos,
+    download,
+    async (params, assets) => {
+      validate(k, params);
+      if (id) await change(() => parameters(p, id, params), assets);
+      else await insert(k, params, assets);
+      $("sheet").close();
+    },
+  );
+}

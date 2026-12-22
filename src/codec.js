@@ -9,10 +9,12 @@ function checkProject(p){
  for(const [id,l] of Object.entries(p.layers)){if(!ID.test(id)||l.id!==id||!Object.hasOwn(toys,l.toy)||l.version!==1||typeof l.enabled!=='boolean'||typeof l.name!=='string')throw Error('Invalid layer');validate(l.toy,l.params);checkHistory(l.history,x=>validate(l.toy,x));}
  checkHistory(p.global,s=>{if(!s||!Array.isArray(s.order)||!s.flags||s.order.some(id=>!Object.hasOwn(p.layers,id))||Object.keys(s.flags).some(id=>!Object.hasOwn(p.layers,id)))throw Error('Invalid structural history');});
  if(p.results.some(r=>!ID.test(r.id)||typeof r.name!=='string'))throw Error('Invalid result');
+ if(p.inputs!==undefined&&(!Array.isArray(p.inputs)||p.inputs.some(x=>typeof x!=='string'||!ID.test(x))))throw Error('Invalid reference list');
+ for(const l of Object.values(p.layers))for(const q of [l.params,...[...l.history.undo,...l.history.redo].flatMap(e=>[e.before,e.after])])if(q.inputs?.some(id=>!p.inputs?.includes(id)))throw Error('Missing reference');
  return p;
 }
 function checkHistory(h,validateState){if(!h||!Array.isArray(h.undo)||!Array.isArray(h.redo)||h.undo.length>100||h.redo.length>100)throw Error('Invalid history');for(const e of [...h.undo,...h.redo]){validateState(e.before);validateState(e.after);}}
-const required=p=>[p.source,...p.results.map(r=>r.id)];
+const required=p=>[p.source,...(p.inputs||[]),...p.results.map(r=>r.id)];
 export function createCodec({checksum,describeBinaryAsset}){
  return {appId:APP_ID,validateRevision(r){
   if(r?.format!==1||r.meta?.schema!==1||r.meta?.appId!==APP_ID||!r.sections||!r.assets||!Object.hasOwn(r.sections,'catalog'))throw Error('Unsupported ImagePlayground backup');

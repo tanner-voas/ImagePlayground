@@ -1,3 +1,4 @@
+import { modes } from "./lab.js";
 import { icon } from "./icons.js";
 export const groups = {
   "Light & color": {
@@ -14,6 +15,16 @@ export const groups = {
     saturation: "Saturation",
     "hue-shift": "Hue shift",
   },
+  "Creative lab": Object.fromEntries(
+    Object.entries(modes)
+      .slice(0, 8)
+      .map(([k, v]) => [k, v[0]]),
+  ),
+  "Computer vision": Object.fromEntries(
+    Object.entries(modes)
+      .slice(8)
+      .map(([k, v]) => [k, v[0]]),
+  ),
   Geometry: {
     guided: "Guides",
     lens: "Lens",
@@ -81,7 +92,9 @@ export const markup = `
               lens: "vignette",
               skew: "resize",
               twirl: "rotate",
-            }[k] || k,
+            }[k] ||
+              modes[k]?.[1] ||
+              k,
           ),
         )
         .join("")}</div></details>`,
@@ -95,4 +108,4 @@ export const markup = `
 <section id=libraryPane><select id=projects aria-label="Projects"></select>${btn("new", "Import image", "image-plus")}<div class=pair>${btn("rename", "Rename", "pencil")}${btn("delete-project", "Delete", "trash-2")}</div></section>
 <section id=drivePane><p id=cloud-status role=status>Local editing only</p><div class=pair>${btn("sync", "Sync now", "refresh-cw")}${btn("restore", "Restore", "cloud-download")}</div></section>
 <section id=exportPane><div class=pair>${btn("export", "Export PNG", "download")}${btn("result", "Save result", "bookmark")}</div><div id=results></div></section>
-<section id=guidePane></section><section id=matrixPane></section><p id=message role=alert></p></dialog><div id=notice hidden role=alert></div>`;
+<section id=labPane hidden></section><section id=guidePane></section><section id=matrixPane></section><p id=message role=alert></p></dialog><div id=notice hidden role=alert></div>`;

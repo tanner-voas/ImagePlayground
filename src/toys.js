@@ -1,3 +1,4 @@
+import { modes, check, initial } from "./lab.js";
 import { checkKernel, presets } from "./kernel.js";
 import { corners } from "./geometry.js";
 const n = (value, min, max, step = 1) => ({ value, min, max, step });
@@ -36,6 +37,7 @@ export const extra = {
 };
 export const toys = {
   ...extra,
+  ...Object.fromEntries(Object.keys(modes).map((k) => [k, {}])),
   guided: {},
   lens: { amount: n(0.08, -0.4, 0.6, 0.01), zoom: n(1, 0.5, 3, 0.01) },
   skew: {
@@ -81,6 +83,7 @@ export function controls(id) {
     : { ...toys[id], mix: n(1, 0, 1, 0.01) };
 }
 export function defaults(id) {
+  if (Object.hasOwn(modes, id)) return initial(id);
   if (id === "guided")
     return {
       aspect: 1,
@@ -99,6 +102,7 @@ export function defaults(id) {
   );
 }
 export function validate(id, p) {
+  if (Object.hasOwn(modes, id)) return check(id, p, true);
   if (
     ["crop", "resize"].includes(id) &&
     p.ratio !== undefined &&

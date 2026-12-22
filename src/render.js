@@ -222,7 +222,9 @@ export async function render(blob, project, target = null, max = 1024) {
     let frame = canvas(bitmap.width * scale, bitmap.height * scale);
     frame.getContext("2d").drawImage(bitmap, 0, 0, frame.width, frame.height);
     for (const layer of layers) {
-      const next = transform(frame, layer, scale);
+      const next = modes[layer.toy]
+        ? await laboratory(frame, layer, project.media)
+        : transform(frame, layer, scale);
       const mix = layer.params.mix ?? 1;
       if (
         mix < 1 &&
@@ -272,4 +274,70 @@ function boxBlur(image, radius) {
     }
   for (let i = 0; i < d.length; i += 4)
     if (d[i + 3]) for (let k = 0; k < 3; k++) d[i + k] *= 255 / d[i + 3];
+}
+
+import { modes } from "./lab.js";
+import { processPixels } from "./process.js";
+async function laboratory(frame, { toy: k, params: p }, media) {
+  validate(k, p);
+  const limit =
+    {
+      fluid: 320,
+      genes: 384,
+      colony: 320,
+      rebuild: 192,
+      tiles: 1280,
+      clusters: 384,
+      portal: 1600,
+    }[k] || 768;
+  const s = limit / Math.max(frame.width, frame.height);
+  const work =
+    k === "spectrum"
+      ? canvas(256, 256)
+      : canvas(frame.width * s, frame.height * s);
+  const { width: w, height: h } = work,
+    ctx = work.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(frame, 0, 0, w, h);
+  const image = ctx.getImageData(0, 0, w, h),
+    refs = [];
+  for (const id of p.inputs || []) {
+    const bitmap = await createImageBitmap(media[id]);
+    try {
+      const c = k === "tiles" ? canvas(64, 64) : work,
+        x = c.getContext("2d"),
+        z = (p.zoom ?? 100) / 100;
+      x.clearRect(0, 0, c.width, c.height);
+      x.drawImage(bitmap, 0, 0, c.width, c.height);
+      if (k === "hybrid" && (z !== 1 || p.offsetX || p.offsetY)) {
+        const src = x.getImageData(0, 0, w, h),
+          aligned = x.createImageData(w, h);
+        const sample = (v, n, offset) =>
+          Math.max(
+            0,
+            Math.min(
+              n - 1,
+              Math.round((v - n * (0.5 + offset / 100)) / z + n / 2),
+            ),
+          );
+        for (let j = 0; j < h; j++)
+          for (let i = 0; i < w; i++) {
+            const a =
+              4 * (sample(i, w, p.offsetX) + w * sample(j, h, p.offsetY));
+            for (let t = 0; t < 4; t++)
+              aligned.data[4 * (j * w + i) + t] = src.data[a + t];
+          }
+        refs.push(aligned.data);
+        continue;
+      }
+      refs.push(x.getImageData(0, 0, c.width, c.height).data);
+    } finally {
+      bitmap.close();
+    }
+  }
+  ctx.putImageData(processPixels(k, p, image, refs), 0, 0);
+  const out = canvas(frame.width, frame.height),
+    x = out.getContext("2d");
+  x.imageSmoothingEnabled = !["genes", "colony", "rebuild"].includes(k);
+  x.drawImage(work, 0, 0, out.width, out.height);
+  return out;
 }

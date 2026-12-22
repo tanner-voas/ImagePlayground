@@ -1,1 +1,1 @@
-{"name":"imageplayground","version":"0.2.3","type":"module","private":true,"scripts":{"test":"node --test tests/*.test.js"}}
+{"name":"imageplayground","version":"0.3.0","type":"module","private":true,"scripts":{"test":"node --test tests/*.test.js"}}

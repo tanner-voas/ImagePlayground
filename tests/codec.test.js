@@ -18,3 +18,18 @@ test('mixed snapshots deduplicate exact bytes and preserve independent histories
  assert.throws(()=>codec.reconstructBackup({...r,assets:{}},entries),/Missing image descriptor/);
 });
 test('missing local image fails before a cloud commit',async()=>{await assert.rejects(codec.splitBackup({projects:[createProject('p','P','s')],blobs:new Map()}),/Missing local image/);});
+
+import {initial} from '../src/lab.js'
+test('reference photos remain available across backup and undo',async()=>{
+ const p=createProject('art','Hybrid','original')
+ p.inputs=['old','new']
+ add(p,'l','hybrid',{...initial('hybrid'),inputs:['old']})
+ parameters(p,'l',{...initial('hybrid'),inputs:['new']})
+ const blobs=new Map(['original','old','new'].map(id=>[id,new Blob([id],{type:'image/png'})]))
+ const b=await codec.splitBackup({projects:[p],blobs})
+ const entries=Object.fromEntries(Object.entries(b.sections).map(([k,h])=>[k,JSON.parse(b.payloads[h])]))
+ const restored=codec.reconstructBackup({format:1,sections:b.sections,meta:b.meta,assets:b.assets},entries)
+ assert.equal(restored.files.size,3)
+ step(restored.projects[0],'l','undo')
+ assert.deepEqual(restored.projects[0].layers.l.params.inputs,['old'])
+})

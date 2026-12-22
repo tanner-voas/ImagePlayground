@@ -431,3 +431,115 @@
 .imageplayground #compareHelp {
   color: var(--muted);
 }
+.imageplayground #labPane {
+  font-size: 14px;
+  & .art {
+    position: relative;
+    background: #0d0e11;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  & #proof {
+    display: block;
+    max-width: 100%;
+    max-height: 32dvh;
+    margin: auto;
+    cursor: crosshair;
+  }
+  & #badge {
+    pointer-events: none;
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    background: #080a0dbb;
+    color: white;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  & #readings,
+  & small {
+    color: var(--muted);
+    font-size: 12px;
+    display: block;
+    margin: 9px 0;
+  }
+  & #hist {
+    height: 26px;
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    gap: 3px;
+    align-items: end;
+  }
+  & i {
+    background: var(--mint);
+    opacity: 0.7;
+    border-radius: 2px;
+  }
+  & #goal {
+    width: 100%;
+    font-size: 16px;
+  }
+  & #rules label {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 74px;
+    align-items: center;
+    gap: 6px;
+    text-transform: capitalize;
+  }
+  & input[type="range"] {
+    width: 100%;
+    accent-color: var(--mint);
+    padding: 0;
+  }
+  & input[type="number"] {
+    width: 100%;
+    font-size: 16px;
+    text-align: center;
+  }
+  & #thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  & #thumbs canvas {
+    border-radius: 6px;
+    object-fit: contain;
+  }
+  & .labFoot {
+    position: sticky;
+    bottom: -16px;
+    background: #191c1f;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    margin-top: 12px;
+  }
+  & #feedback {
+    color: #ffc18f;
+  }
+  & #applyLab {
+    background: var(--mint);
+    color: #102823;
+  }
+  & #brief,
+  & #ruleTitle {
+    color: var(--mint);
+  }
+}
+.imageplayground #labPane p {
+  margin: 12px 0;
+  line-height: 1.48;
+  color: #dae1e6;
+}
+.imageplayground #labPane summary span {
+  color: var(--mint);
+  font-size: 20px;
+}
+.imageplayground #labPane details[open] summary span {
+  transform: rotate(180deg);
+}
+.imageplayground #labPane #rules select {
+  width: 100%;
+  margin: 4px 0;
+  font-size: 16px;
+}
