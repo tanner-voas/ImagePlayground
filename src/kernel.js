@@ -6,6 +6,43 @@ const make = (values, divisor = 1, bias = 0, width = 3) => ({
   bias,
 });
 export const presets = {
+  "Gaussian 5×5": make(
+    [1, 4, 6, 4, 1].flatMap((y) => [1, 4, 6, 4, 1].map((x) => x * y)),
+    256,
+    0,
+    5,
+  ),
+  "Gaussian 7×7": make(
+    [1, 6, 15, 20, 15, 6, 1].flatMap((y) =>
+      [1, 6, 15, 20, 15, 6, 1].map((x) => x * y),
+    ),
+    4096,
+    0,
+    7,
+  ),
+  "Box 5×5": make(Array(25).fill(1), 25, 0, 5),
+  "Diagonal motion": make(
+    Array.from({ length: 49 }, (_, i) => +(i % 8 === 0)),
+    7,
+    0,
+    7,
+  ),
+  "Vertical motion": make(Array(7).fill(1), 7, 0, 1),
+  "Scharr X": make([-3, 0, 3, -10, 0, 10, -3, 0, 3], 16, 128),
+  "Scharr Y": make([-3, -10, -3, 0, 0, 0, 3, 10, 3], 16, 128),
+  "Prewitt X": make([-1, 0, 1, -1, 0, 1, -1, 0, 1], 3, 128),
+  "Prewitt Y": make([-1, -1, -1, 0, 0, 0, 1, 1, 1], 3, 128),
+  Laplacian: make([0, -1, 0, -1, 4, -1, 0, -1, 0], 1, 128),
+  "High boost": make([-1, -1, -1, -1, 9, -1, -1, -1, -1]),
+  "Laplacian of Gaussian": make(
+    [
+      0, 0, -1, 0, 0, 0, -1, -2, -1, 0, -1, -2, 16, -2, -1, 0, -1, -2, -1, 0, 0,
+      0, -1, 0, 0,
+    ],
+    4,
+    128,
+    5,
+  ),
   Identity: make([0, 0, 0, 0, 1, 0, 0, 0, 0]),
   Sharpen: make([0, -1, 0, -1, 5, -1, 0, -1, 0]),
   "Box blur": make(Array(9).fill(1), 9),

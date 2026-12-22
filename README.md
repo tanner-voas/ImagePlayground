@@ -1,4 +1,8 @@
-# ImagePlayground v0.2.0
+# ImagePlayground v0.2.1
+
+## Filter browser
+
+Tap any category to expand or collapse it. Light & color opens first. The 35 tools include 22 new effects and the custom matrix editor offers 21 presets. Edges uses Sobel magnitude. Bilateral uses a luminance range and spatial weighting. Erode and Dilate operate per color channel. Grain is reproducible for a given seed and image size. Spatial effects depend on the rendered pixel grid, so preview and full-size output may differ in fine detail. Existing projects need no conversion.
 
 Mobile studio update with grouped filters, fixed controls, direct comparison dragging and custom kernels. Drive initialization now runs before sync. Kernel dimensions range from 1 to 15 per axis. Weights apply as displayed (cross-correlation), with clamped edges, unchanged alpha and the lower-right central anchor for even sizes. Large dense grids can slow full-resolution export.
 

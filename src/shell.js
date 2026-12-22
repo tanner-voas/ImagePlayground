@@ -1,6 +1,14 @@
 import { icon } from "./icons.js";
 export const groups = {
   "Light & color": {
+    exposure: "Exposure",
+    gamma: "Gamma",
+    balance: "Balance",
+    levels: "Levels",
+    tones: "Tones",
+    vibrance: "Vibrance",
+    mono: "Mono",
+    sepia: "Sepia",
     brightness: "Brightness",
     contrast: "Contrast",
     saturation: "Saturation",
@@ -13,7 +21,27 @@ export const groups = {
     pixelate: "Pixelate",
     vignette: "Vignette",
   },
-  Advanced: { kernel: "Custom kernel" },
+  "Detail & noise": {
+    unsharp: "Unsharp",
+    bilateral: "Bilateral",
+    median: "Median",
+    grain: "Grain",
+  },
+  "Edges & shapes": {
+    sobel: "Edges",
+    relief: "Relief",
+    erode: "Erode",
+    dilate: "Dilate",
+  },
+  Creative: {
+    invert: "Invert",
+    solar: "Solarize",
+    poster: "Posterize",
+    threshold: "Threshold",
+    dither: "Dither",
+    rgbshift: "RGB-shift",
+  },
+  Advanced: { kernel: "Kernel" },
 };
 export const names = Object.assign({}, ...Object.values(groups));
 export const btn = (id, label, i, compact = false) =>
@@ -32,9 +60,11 @@ export const markup = `
 <section id=filtersPane>${Object.entries(groups)
   .map(
     ([g, list]) =>
-      `<h3>${g}</h3><div class=tools>${Object.entries(list)
+      `<details ${g === "Light & color" ? "open" : ""}><summary>${g}${icon("chevron-down")}</summary><div class=tools>${Object.entries(
+        list,
+      )
         .map(([k, v]) => btn(k, v, k))
-        .join("")}</div>`,
+        .join("")}</div></details>`,
   )
   .join("")}</section>
 <section id=stackPane hidden><div id=layers></div></section>

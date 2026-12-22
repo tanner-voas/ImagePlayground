@@ -1,3 +1,5 @@
+import { extra } from "./toys.js";
+import { effect } from "./effects.js";
 import { convolve } from "./kernel.js";
 import { plan } from "./project.js";
 import { validate } from "./toys.js";
@@ -80,6 +82,11 @@ export function transform(input, layer, scale = 1) {
   }
   const data = ctx.getImageData(0, 0, w, h),
     d = data.data;
+  if (Object.hasOwn(extra, id)) {
+    effect(id, d, w, h, p, scale);
+    ctx.putImageData(data, 0, 0);
+    return c;
+  }
   if (id === "kernel") {
     convolve(d, w, h, p);
     ctx.putImageData(data, 0, 0);

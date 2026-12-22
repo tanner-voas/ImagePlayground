@@ -204,12 +204,6 @@
   & .tools svg {
     color: var(--mint);
   }
-  & #kernel {
-    grid-column: 1/-1;
-    flex-direction: row;
-    height: 50px;
-    font-size: 15px;
-  }
   & h3 {
     margin: 16px 0 8px;
     font-size: 13px;
@@ -371,4 +365,37 @@
       grid-template-columns: 1fr 330px;
     }
   }
+}
+
+.imageplayground #filtersPane {
+  padding: 0 12px 12px;
+}
+.imageplayground details {
+  border-bottom: 1px solid var(--line);
+}
+.imageplayground summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  font-weight: 550;
+  font-size: 14px;
+  cursor: pointer;
+}
+.imageplayground summary::-webkit-details-marker {
+  display: none;
+}
+.imageplayground summary svg {
+  color: var(--muted);
+  width: 17px;
+}
+.imageplayground details[open] summary svg {
+  transform: rotate(180deg);
+  color: var(--mint);
+}
+.imageplayground .tools {
+  padding-bottom: 12px;
+}
+.imageplayground .tools button {
+  font-size: clamp(10px, 3vw, 12px);
 }
