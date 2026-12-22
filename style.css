@@ -421,3 +421,13 @@
   background: var(--mint);
   color: #102522;
 }
+.imageplayground #fillGuide[aria-pressed="true"] {
+  background: #233c38;
+  color: var(--mint);
+}
+.imageplayground #ratio {
+  margin: 8px 0;
+}
+.imageplayground #compareHelp {
+  color: var(--muted);
+}

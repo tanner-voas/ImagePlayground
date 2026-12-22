@@ -1,10 +1,10 @@
-import { corners } from "./geometry.js";
+import { guideBox } from "./geometry.js";
 export async function guides(host, blob, initial, save) {
   const bitmap = await createImageBitmap(blob),
     aspect = bitmap.width / bitmap.height;
   const pts = structuredClone(initial?.points || []);
   host.innerHTML =
-    '<p>Tap two ends of each side. Use opposite sides or a corner. Add a third side to refine the box.</p><canvas id="guideCanvas"></canvas><p id="hint" role="status"></p><div class="pair"><button id="removePoint">Undo point</button><button id="clearPoints">Clear</button></div><select id="shape" aria-label="Output shape"><option value="1">Square crop</option><option value="0">Keep image ratio</option></select><button id="rectify">Apply perspective</button>';
+    '<p>Tap two ends of each side. Use opposite sides or a corner. Add a third side to refine the box.</p><canvas id="guideCanvas"></canvas><p id="hint" role="status"></p><div class="pair"><button id="removePoint">Undo point</button><button id="clearPoints">Clear</button></div><button id="fillGuide" aria-pressed="true">Expand to fit</button><select id="shape" aria-label="Output shape"><option value="1">Square crop</option><option value="0">Keep image ratio</option></select><button id="rectify">Apply perspective</button>';
   const $ = (id) => host.querySelector("#" + id),
     c = $("guideCanvas"),
     ctx = c.getContext("2d");
@@ -15,7 +15,14 @@ export async function guides(host, blob, initial, save) {
     .closest("dialog")
     .addEventListener("close", () => bitmap.close(), { once: true });
   $("shape").value = String(initial?.square ?? 1);
+  let expand = initial ? !!initial.expand : true;
+  $("fillGuide").onclick = () => {
+    expand = !expand;
+    paint();
+  };
   function paint() {
+    $("fillGuide").setAttribute("aria-pressed", expand);
+    $("fillGuide").textContent = "Expand to fit · " + (expand ? "On" : "Off");
     ctx.drawImage(image, 0, 0, c.width, c.height);
     const unit = c.width / (c.getBoundingClientRect().width || 320);
     const xy = (a) => [a[0] * c.width, a[1] * c.height];
@@ -23,7 +30,7 @@ export async function guides(host, blob, initial, save) {
     ctx.strokeStyle = "#94ffe1";
     $("rectify").disabled = true;
     try {
-      const box = corners(pts, aspect);
+      const box = guideBox(pts, aspect, expand);
       ctx.beginPath();
       box.forEach((a) => ctx.lineTo(...xy(a)));
       ctx.closePath();
@@ -104,12 +111,13 @@ export async function guides(host, blob, initial, save) {
   };
   $("rectify").onclick = async () => {
     try {
-      corners(pts, aspect);
+      guideBox(pts, aspect, expand);
       $("rectify").disabled = true;
       await save({
         points: structuredClone(pts),
         aspect,
         square: +$("shape").value,
+        expand,
       });
     } catch (e) {
       $("hint").textContent = e.message;

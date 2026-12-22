@@ -1,3 +1,4 @@
+import { fit } from "./layout.js";
 import { warp } from "./geometry.js";
 import { extra } from "./toys.js";
 import { effect } from "./effects.js";
@@ -15,7 +16,10 @@ function canvas(w, h) {
   return c;
 }
 export function transform(input, layer, scale = 1) {
-  const p = layer.params,
+  const p =
+      layer.toy === "crop"
+        ? fit("crop", layer.params, input.width / input.height)
+        : layer.params,
     id = layer.toy;
   validate(id, p);
   let w = input.width,

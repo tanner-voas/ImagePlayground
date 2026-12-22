@@ -1,3 +1,87 @@
+import { timeline, ordered, boundary, fit } from "./layout.js";
+let size;
+function compareOptions() {
+  const rows = timeline(p, ...size),
+    out = $("output").value;
+  const i =
+    out === "final" ? rows.length - 1 : rows.findIndex((r) => r.id === out);
+  const choices = rows.slice(rows[i].start, i),
+    el = $("compare"),
+    old = el.value;
+  el.replaceChildren(
+    option("", "Off"),
+    ...choices.map((r) =>
+      option(
+        r.id,
+        r.id === "source"
+          ? "Original"
+          : p.order.indexOf(r.id) + 1 + ". " + names[p.layers[r.id].toy],
+      ),
+    ),
+  );
+  if (choices.some((r) => r.id === old)) el.value = old;
+  el.disabled = !choices.length;
+  $("axis").hidden = $("split").hidden = !el.value;
+  $("secondary").hidden = $("divider").hidden = true;
+  $("compareHelp").hidden = !!choices.length;
+}
+function sizing(panel, l) {
+  const row = timeline(p, ...size)[p.order.indexOf(selected)],
+    aspect = row.w / row.h;
+  const q = fit(l.toy, l.params, aspect);
+  const current = (q.width / q.height) * (l.toy === "crop" ? aspect : 1);
+  const select = document.createElement("select");
+  select.id = "ratio";
+  select.setAttribute("aria-label", "Aspect ratio");
+  select.append(
+    option("free", "Free dimensions"),
+    option("lock", "Lock current ratio"),
+    option(String(aspect), "Input ratio"),
+  );
+  for (const [x, y] of [
+    [1, 1],
+    [4, 3],
+    [3, 4],
+    [3, 2],
+    [2, 3],
+    [16, 9],
+    [9, 16],
+    [5, 4],
+    [4, 5],
+    [21, 9],
+  ])
+    select.append(option(String(x / y), x + " : " + y));
+  if (q.ratio)
+    select.value = [...select.options].some((o) => o.value === String(q.ratio))
+      ? String(q.ratio)
+      : "lock";
+  select.onchange = () =>
+    run(() =>
+      change(() => {
+        const ratio =
+          select.value === "free"
+            ? 0
+            : select.value === "lock"
+              ? current
+              : Number(select.value);
+        const next = fit(
+          l.toy,
+          {
+            ...q,
+            ratio,
+            ...(l.toy === "crop" && ratio && select.value !== "lock"
+              ? { width: 1 }
+              : {}),
+          },
+          aspect,
+        );
+        validate(l.toy, next);
+        parameters(p, selected, next);
+      }),
+    );
+  panel.append(select);
+  return { aspect, q };
+}
 import { markup } from "./shell.js";
 import { connectCloud } from "./cloud.js";
 const root = document.querySelector("#app");
@@ -94,8 +178,12 @@ async function load(id) {
     return;
   }
   p = next;
+  p.order = ordered(p, p.order);
   blob = await db.asset(p.source);
   if (!blob) throw Error("Source missing");
+  const bitmap = await createImageBitmap(blob);
+  size = [bitmap.width, bitmap.height];
+  bitmap.close();
   selected = null;
   $("editor").hidden = false;
   refresh();
@@ -133,6 +221,7 @@ function refresh() {
     );
     if ([...el.options].some((o) => o.value === old)) el.value = old;
   }
+  compareOptions();
   for (const dir of ["undo", "redo"]) $(dir).disabled = !p.global[dir].length;
   const layers = $("layers");
   layers.replaceChildren();
@@ -167,12 +256,12 @@ function refresh() {
       l.enabled ? "Disable" : "Enable",
       () => change(() => structural(p, () => (l.enabled = !l.enabled))),
     );
-    action("arrow-up", "Move up", () => move(i - 1), !i);
+    action("arrow-up", "Move up", () => move(i - 1), !i || i === boundary(p));
     action(
       "arrow-down",
       "Move down",
       () => move(i + 1),
-      i === p.order.length - 1,
+      i === p.order.length - 1 || i + 1 === boundary(p),
     );
     action("copy", "Duplicate", () =>
       change(() => add(p, uid(), l.toy, l.params, i + 1)),
@@ -212,6 +301,9 @@ function refresh() {
           () => matrix(l.params, selected),
         ),
       );
+    const sizingState = ["crop", "resize"].includes(l.toy)
+      ? sizing(panel, l)
+      : null;
     for (const [key, s] of Object.entries(controls(l.toy))) {
       const label = document.createElement("label"),
         range = document.createElement("input"),
@@ -226,12 +318,17 @@ function refresh() {
           min: s.min,
           max: s.max,
           step: s.step,
-          value: l.params[key] ?? s.value,
+          value: sizingState?.q[key] ?? l.params[key] ?? s.value,
         });
         el.setAttribute("aria-label", key + " " + type);
         const read = () => {
-          const next = { ...l.params, [key]: el.valueAsNumber };
-          if (l.toy === "crop" && ["x", "y"].includes(key)) {
+          let next = {
+            ...(sizingState?.q ?? l.params),
+            [key]: el.valueAsNumber,
+          };
+          if (sizingState && next.ratio)
+            next = fit(l.toy, next, sizingState.aspect, key);
+          else if (l.toy === "crop" && ["x", "y"].includes(key)) {
             const dim = key === "x" ? "width" : "height";
             next[dim] = Math.min(next[dim], +(1 - next[key]).toFixed(2));
           }
@@ -357,7 +454,10 @@ for (const dir of ["undo", "redo"])
   $(dir).onclick = () => run(() => change(() => step(p, null, dir)));
 for (const key of ["output", "compare"])
   $(key).onchange = () => {
-    if (!busy) schedule();
+    if (!busy) {
+      compareOptions();
+      schedule();
+    }
   };
 for (const key of ["axis", "split"]) $(key).oninput = clip;
 $("export").onclick = () =>
@@ -473,7 +573,8 @@ for (const k of ["filters", "stack", "adjust", "versus"])
   $(k).onclick = () => {
     tab(k);
     if (k === "versus" && !$("compare").value) {
-      $("compare").value = "source";
+      if (!$("compare").disabled) $("compare").selectedIndex = 1;
+      compareOptions();
       schedule();
     }
   };
@@ -531,7 +632,7 @@ for (const k of Object.keys(names))
 import { guides } from "./guides.js";
 import { controls } from "./toys.js";
 async function openGuides(id) {
-  const index = id ? p.order.indexOf(id) : p.order.length;
+  const index = id ? p.order.indexOf(id) : boundary(p);
   const image = await renderImage(
     blob,
     p,

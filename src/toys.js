@@ -67,7 +67,16 @@ export const toys = {
   },
 };
 export function controls(id) {
-  return ["guided", "crop", "rotate", "resize", "flip"].includes(id)
+  return [
+    "lens",
+    "skew",
+    "twirl",
+    "guided",
+    "crop",
+    "rotate",
+    "resize",
+    "flip",
+  ].includes(id)
     ? toys[id]
     : { ...toys[id], mix: n(1, 0, 1, 0.01) };
 }
@@ -90,6 +99,12 @@ export function defaults(id) {
   );
 }
 export function validate(id, p) {
+  if (
+    ["crop", "resize"].includes(id) &&
+    p.ratio !== undefined &&
+    (!Number.isFinite(p.ratio) || p.ratio < 0)
+  )
+    throw Error("Invalid aspect ratio");
   if (
     p.mix !== undefined &&
     (!Number.isFinite(p.mix) || p.mix < 0 || p.mix > 1)

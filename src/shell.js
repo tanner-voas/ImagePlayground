@@ -89,7 +89,7 @@ export const markup = `
   .join("")}</section>
 <section id=stackPane hidden><div id=layers></div></section>
 <section id=adjustPane hidden><div id=params></div></section>
-<section id=versusPane hidden><h3>Compare with preview</h3><select id=compare aria-label="Compare with"></select><select id=axis aria-label="Divider direction"><option value=vertical>Vertical divider</option><option value=horizontal>Horizontal divider</option></select><input id=split aria-label="Divider position" type=range value=50></section>
+<section id=versusPane hidden><h3>Compare with preview</h3><p id=compareHelp hidden>No earlier output shares this aspect ratio.</p><select id=compare aria-label="Compare with"></select><select id=axis aria-label="Divider direction"><option value=vertical>Vertical divider</option><option value=horizontal>Horizontal divider</option></select><input id=split aria-label="Divider position" type=range value=50></section>
 </aside></main>
 <dialog id=sheet><div class=bar><strong id=heading></strong>${btn("close", "Close", "x", true)}</div>
 <section id=libraryPane><select id=projects aria-label="Projects"></select>${btn("new", "Import image", "image-plus")}<div class=pair>${btn("rename", "Rename", "pencil")}${btn("delete-project", "Delete", "trash-2")}</div></section>

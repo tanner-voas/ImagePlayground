@@ -1,4 +1,10 @@
-# ImagePlayground v0.2.2
+# ImagePlayground v0.2.3
+
+## Geometry and comparison
+
+New Guides layers expand uniformly around the mean of the four corners until the first corner touches the image boundary. Toggle Expand to fit to use the original box. Existing guide layers retain their original framing. Square crop and Keep image ratio remain independent choices.
+
+Crop and Resize support free dimensions, locking the current ratio, the input ratio and landscape or portrait presets. Geometry runs before effects. Opening an older mixed stack groups geometry first while keeping the relative order within each group. The next save persists that order. Comparison includes only earlier stages since the last aspect ratio change, allowing for pixel rounding.
 
 ## Guided perspective and effect controls
 

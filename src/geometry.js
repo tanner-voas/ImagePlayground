@@ -98,7 +98,8 @@ export function warp(ctx, input, id, p) {
     H = ctx.canvas.height,
     img = ctx.createImageData(W, H),
     out = img.data;
-  const M = id === "guided" ? matrix(corners(p.points, p.aspect)) : null;
+  const M =
+    id === "guided" ? matrix(guideBox(p.points, p.aspect, p.expand)) : null;
   const R = Math.min(w, h) / 2;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -147,4 +148,25 @@ export function warp(ctx, input, id, p) {
           fy * ((1 - fx) * src[i + step + k] + fx * src[j + step + k]);
     }
   ctx.putImageData(img, 0, 0);
+}
+
+// Largest uniform enlargement about the mean of the four vertices.
+export function guideBox(points, aspect, expand) {
+  const box = corners(points, aspect);
+  if (!expand) return box;
+  const center = [0, 1].map((k) => box.reduce((s, v) => s + v[k] / 4, 0));
+  if (center.some((x) => x <= 0 || x >= 1))
+    throw Error("Move the guides inside the image.");
+  let factor = Infinity;
+  for (const v of box)
+    for (let k = 0; k < 2; k++) {
+      const delta = v[k] - center[k];
+      if (delta)
+        factor = Math.min(factor, ((delta > 0 ? 1 : 0) - center[k]) / delta);
+    }
+  return box.map((v) =>
+    v.map((x, k) =>
+      Math.min(1, Math.max(0, center[k] + factor * (x - center[k]))),
+    ),
+  );
 }
