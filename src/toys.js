@@ -1,4 +1,5 @@
 import { checkKernel, presets } from "./kernel.js";
+import { corners } from "./geometry.js";
 const n = (value, min, max, step = 1) => ({ value, min, max, step });
 const a = n(1, 0, 1, 0.01),
   c = n(128, 0, 255),
@@ -16,7 +17,13 @@ export const extra = {
   bilateral: { range: n(30, 1, 120), amount: a },
   median: { amount: a },
   grain: { amount: n(24, 0, 100), seed: n(1, 1, 999) },
-  sobel: { gain: n(2, 0.1, 10, 0.1), cutoff: n(5, 0, 255) },
+  sobel: {
+    reverse: n(0, 0, 1),
+    hardness: n(0, 0, 1, 0.01),
+    overlay: n(0, 0, 1, 0.01),
+    gain: n(2, 0.1, 10, 0.1),
+    cutoff: n(5, 0, 255),
+  },
   relief: { depth: n(1, 0, 5, 0.1), radius: r },
   erode: { amount: a },
   dilate: { amount: a },
@@ -29,6 +36,13 @@ export const extra = {
 };
 export const toys = {
   ...extra,
+  guided: {},
+  lens: { amount: n(0.08, -0.4, 0.6, 0.01), zoom: n(1, 0.5, 3, 0.01) },
+  skew: {
+    horizontal: n(0.12, -0.85, 0.85, 0.01),
+    vertical: n(0, -0.85, 0.85, 0.01),
+  },
+  twirl: { angle: n(90, -720, 720), radius: n(0.9, 0.1, 2, 0.01) },
   kernel: {},
   crop: {
     x: n(0, 0, 0.99, 0.01),
@@ -52,13 +66,47 @@ export const toys = {
     softness: n(0.5, 0.01, 1, 0.01),
   },
 };
+export function controls(id) {
+  return ["guided", "crop", "rotate", "resize", "flip"].includes(id)
+    ? toys[id]
+    : { ...toys[id], mix: n(1, 0, 1, 0.01) };
+}
 export function defaults(id) {
+  if (id === "guided")
+    return {
+      aspect: 1,
+      square: 1,
+      points: [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ],
+    };
+
   if (id === "kernel") return structuredClone(presets.Identity);
   return Object.fromEntries(
     Object.entries(toys[id]).map(([k, v]) => [k, v.value]),
   );
 }
 export function validate(id, p) {
+  if (
+    p.mix !== undefined &&
+    (!Number.isFinite(p.mix) || p.mix < 0 || p.mix > 1)
+  )
+    throw Error("Invalid mix");
+  if (id === "guided") {
+    if (
+      !Number.isFinite(p.aspect) ||
+      p.aspect <= 0 ||
+      ![0, 1].includes(p.square)
+    )
+      throw Error("Invalid guide format");
+    corners(p.points, p.aspect);
+    return;
+  }
+  if (id === "sobel") p = { reverse: 0, overlay: 0, hardness: 0, ...p };
+
   if (id === "kernel") return checkKernel(p);
   if (!toys[id]) throw Error("Unknown toy");
   for (const [k, s] of Object.entries(toys[id]))

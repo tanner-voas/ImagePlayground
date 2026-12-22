@@ -1,3 +1,4 @@
+import { warp } from "./geometry.js";
 import { extra } from "./toys.js";
 import { effect } from "./effects.js";
 import { convolve } from "./kernel.js";
@@ -21,6 +22,15 @@ export function transform(input, layer, scale = 1) {
     h = input.height,
     c = canvas(w, h),
     ctx = c.getContext("2d");
+  if (["guided", "lens", "skew", "twirl"].includes(id)) {
+    if (id === "guided" && p.square) {
+      const side = Math.min(w, h);
+      c.width = side;
+      c.height = side;
+    }
+    warp(ctx, input, id, p);
+    return c;
+  }
   if (id === "crop") {
     c = canvas(w * p.width, h * p.height);
     c.getContext("2d").drawImage(
@@ -209,6 +219,21 @@ export async function render(blob, project, target = null, max = 1024) {
     frame.getContext("2d").drawImage(bitmap, 0, 0, frame.width, frame.height);
     for (const layer of layers) {
       const next = transform(frame, layer, scale);
+      const mix = layer.params.mix ?? 1;
+      if (
+        mix < 1 &&
+        next.width === frame.width &&
+        next.height === frame.height
+      ) {
+        const ctx = next.getContext("2d"),
+          a = ctx.getImageData(0, 0, next.width, next.height),
+          b = frame
+            .getContext("2d")
+            .getImageData(0, 0, next.width, next.height);
+        for (let i = 0; i < a.data.length; i++)
+          a.data[i] = mix * a.data[i] + (1 - mix) * b.data[i];
+        ctx.putImageData(a, 0, 0);
+      }
       frame.width = frame.height = 1;
       frame = next;
     }

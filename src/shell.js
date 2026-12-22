@@ -14,7 +14,16 @@ export const groups = {
     saturation: "Saturation",
     "hue-shift": "Hue shift",
   },
-  Geometry: { crop: "Crop", resize: "Resize", rotate: "Rotate", flip: "Flip" },
+  Geometry: {
+    guided: "Guides",
+    lens: "Lens",
+    skew: "Skew",
+    twirl: "Twirl",
+    crop: "Crop",
+    resize: "Resize",
+    rotate: "Rotate",
+    flip: "Flip",
+  },
   Effects: {
     "gaussian-blur": "Blur",
     sharpen: "Sharpen",
@@ -63,7 +72,18 @@ export const markup = `
       `<details ${g === "Light & color" ? "open" : ""}><summary>${g}${icon("chevron-down")}</summary><div class=tools>${Object.entries(
         list,
       )
-        .map(([k, v]) => btn(k, v, k))
+        .map(([k, v]) =>
+          btn(
+            k,
+            v,
+            {
+              guided: "kernel",
+              lens: "vignette",
+              skew: "resize",
+              twirl: "rotate",
+            }[k] || k,
+          ),
+        )
         .join("")}</div></details>`,
   )
   .join("")}</section>
@@ -75,4 +95,4 @@ export const markup = `
 <section id=libraryPane><select id=projects aria-label="Projects"></select>${btn("new", "Import image", "image-plus")}<div class=pair>${btn("rename", "Rename", "pencil")}${btn("delete-project", "Delete", "trash-2")}</div></section>
 <section id=drivePane><p id=cloud-status role=status>Local editing only</p><div class=pair>${btn("sync", "Sync now", "refresh-cw")}${btn("restore", "Restore", "cloud-download")}</div></section>
 <section id=exportPane><div class=pair>${btn("export", "Export PNG", "download")}${btn("result", "Save result", "bookmark")}</div><div id=results></div></section>
-<section id=matrixPane></section><p id=message role=alert></p></dialog><div id=notice hidden role=alert></div>`;
+<section id=guidePane></section><section id=matrixPane></section><p id=message role=alert></p></dialog><div id=notice hidden role=alert></div>`;

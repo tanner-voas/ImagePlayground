@@ -113,7 +113,15 @@ export function effect(id, d, w, h, p, scale = 1) {
             out = src[at(x + (k - 1) * Math.round(p.offset * scale), y) + k];
             break;
           case "sobel":
-            out = common;
+            {
+              let edge = mix(
+                clamp(common),
+                common > 0 ? 255 : 0,
+                p.hardness ?? 0,
+              );
+              if (p.reverse) edge = 255 - edge;
+              out = mix(edge, v * (1 - edge / 255), p.overlay ?? 0);
+            }
             break;
           case "relief":
             out = 128 + (v - src[at(x - radius, y - radius) + k]) * p.depth;

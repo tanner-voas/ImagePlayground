@@ -201,6 +201,10 @@ function refresh() {
       $(k).disabled = !l.history[d].length;
       $(k).onclick = () => run(() => change(() => step(p, selected, d)));
     }
+    if (l.toy === "guided")
+      panel.append(
+        button("Edit perspective guides", () => openGuides(selected)),
+      );
     if (l.toy === "kernel")
       panel.append(
         button(
@@ -208,7 +212,7 @@ function refresh() {
           () => matrix(l.params, selected),
         ),
       );
-    for (const [key, s] of Object.entries(toys[l.toy])) {
+    for (const [key, s] of Object.entries(controls(l.toy))) {
       const label = document.createElement("label"),
         range = document.createElement("input"),
         number = document.createElement("input");
@@ -222,7 +226,7 @@ function refresh() {
           min: s.min,
           max: s.max,
           step: s.step,
-          value: l.params[key],
+          value: l.params[key] ?? s.value,
         });
         el.setAttribute("aria-label", key + " " + type);
         const read = () => {
@@ -474,7 +478,7 @@ for (const k of ["filters", "stack", "adjust", "versus"])
     }
   };
 function sheet(id, title) {
-  for (const k of ["library", "drive", "export", "matrix"])
+  for (const k of ["library", "drive", "export", "matrix", "guide"])
     $(k + "Pane").hidden = k !== id;
   $("heading").textContent = title;
   $("message").textContent = "";
@@ -517,7 +521,36 @@ function insert(k, params) {
 }
 for (const k of Object.keys(names))
   $(k).onclick = () =>
-    run(() => (k === "kernel" ? matrix(defaults(k)) : insert(k, defaults(k))));
+    run(() =>
+      k === "guided"
+        ? openGuides()
+        : k === "kernel"
+          ? matrix(defaults(k))
+          : insert(k, defaults(k)),
+    );
+import { guides } from "./guides.js";
+import { controls } from "./toys.js";
+async function openGuides(id) {
+  const index = id ? p.order.indexOf(id) : p.order.length;
+  const image = await renderImage(
+    blob,
+    p,
+    index ? p.order[index - 1] : "source",
+    1400,
+  );
+  sheet("guide", "Perspective guides");
+  await guides(
+    $("guidePane"),
+    image,
+    id ? p.layers[id].params : null,
+    async (q) => {
+      validate("guided", q);
+      if (id) await change(() => parameters(p, id, q));
+      else await insert("guided", q);
+      $("sheet").close();
+    },
+  );
+}
 function matrix(initial, id) {
   sheet("matrix", "Custom kernel");
   $("matrixPane").innerHTML =
@@ -592,6 +625,7 @@ function matrix(initial, id) {
         q.width * q.height !== q.values.length
       )
         throw Error("Tap Build grid for this size first.");
+      if (initial.mix !== undefined) q.mix = initial.mix;
       checkKernel(q);
       if (id) await change(() => parameters(p, id, q));
       else await insert("kernel", q);
